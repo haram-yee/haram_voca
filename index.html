@@ -1,14 +1,156 @@
-<!doctype html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="ko">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hello World</title>
-  <link href='/style.css' rel='stylesheet'>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>수능 영단어 마스터</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <h1>Hello, world!</h1>
-  <button onclick="console.log('hello');">Press me</button>
-  <script defer type="text/javascript" src="/main.js"></script>
+
+  <!-- 시작 화면 -->
+  <div id="start-screen" class="screen active">
+    <div class="start-wrap">
+      <div class="start-icon">📚</div>
+      <h1>수능 영단어 마스터</h1>
+      <p class="start-sub">10개년 수능 · 고3 모의고사 빈출 단어<br>빈도 높은 단어가 더 자주 출제됩니다</p>
+      <div class="start-badges">
+        <div class="badge"><span class="badge-num">250+</span><span class="badge-label">빈출 단어</span></div>
+        <div class="badge"><span class="badge-num">15개</span><span class="badge-label">랜덤 출제</span></div>
+        <div class="badge"><span class="badge-num">미리</span><span class="badge-label">단어 확인</span></div>
+      </div>
+      <button id="start-btn" class="btn-white">시작하기 →</button>
+    </div>
+  </div>
+
+  <!-- 미리 보기 화면 -->
+  <div id="preview-screen" class="screen">
+    <div class="preview-wrap">
+      <div class="preview-header">
+        <div class="preview-title-group">
+          <span class="preview-icon">📖</span>
+          <div>
+            <h2>오늘의 15단어</h2>
+            <p>잠깐 외워두세요! 곧 시험이 시작됩니다.</p>
+          </div>
+        </div>
+        <div class="preview-timer-box">
+          <div class="timer-ring">
+            <svg viewBox="0 0 44 44">
+              <circle class="timer-track" cx="22" cy="22" r="18"/>
+              <circle class="timer-prog" id="timer-circle" cx="22" cy="22" r="18"/>
+            </svg>
+            <span id="timer-num">60</span>
+          </div>
+          <span class="timer-label">초 후 자동 시작</span>
+        </div>
+      </div>
+
+      <div class="word-grid" id="word-grid"></div>
+
+      <button id="start-quiz-btn" class="btn-white preview-cta">외웠어요! 시험 시작 →</button>
+    </div>
+  </div>
+
+  <!-- 게임 화면 -->
+  <div id="game-screen" class="screen">
+    <header class="hdr">
+      <div class="hdr-progress">
+        <span id="prog-cur">1</span><span class="hdr-sep">/</span><span id="prog-tot">15</span>
+        <div class="prog-bar-wrap"><div class="prog-bar-fill" id="prog-fill"></div></div>
+      </div>
+      <div class="hdr-score">
+        <span class="score-chip correct-chip">정답 <strong id="score">0</strong></span>
+        <span class="score-chip streak-chip">🔥 <strong id="streak">0</strong></span>
+      </div>
+      <div class="hdr-freq">빈도 <span id="freq-val">--</span>회</div>
+    </header>
+
+    <div class="game-body">
+
+      <!-- 퀴즈 영역 -->
+      <div class="quiz-col">
+        <div class="word-card" id="word-card">
+          <div class="card-top-bar">
+            <span class="card-rank" id="card-rank">#1</span>
+            <div class="freq-bar"><div class="freq-bar-fill" id="freq-fill"></div></div>
+          </div>
+          <div class="word-en" id="word-en">establish</div>
+          <div class="word-hint-line" id="hint-line"></div>
+        </div>
+
+        <div class="answer-card">
+          <label class="input-label">한국어 뜻을 입력하세요</label>
+          <input id="ans-input" type="text" autocomplete="off" spellcheck="false">
+          <div class="btn-row">
+            <button id="hint-btn" class="btn-secondary">💡 힌트</button>
+            <button id="submit-btn" class="btn-primary">확인 ↵</button>
+            <button id="skip-btn" class="btn-ghost">건너뛰기</button>
+          </div>
+        </div>
+
+        <!-- 결과 오버레이 -->
+        <div class="result-overlay" id="result-overlay">
+          <div class="result-box">
+            <div class="result-emoji" id="res-emoji"></div>
+            <div class="result-en" id="res-en"></div>
+            <div class="result-ko" id="res-ko"></div>
+            <div class="result-user" id="res-user"></div>
+            <button id="next-btn" class="btn-primary">다음 단어 →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 그래프 영역 -->
+      <div class="chart-col">
+        <div class="chart-card">
+          <div class="chart-header">
+            <div>
+              <h3>성장 그래프</h3>
+              <p class="chart-sub">문제를 풀면 업데이트됩니다</p>
+            </div>
+            <div class="accuracy-badge" id="accuracy-badge">--%</div>
+          </div>
+          <canvas id="chart-canvas"></canvas>
+          <div class="chart-legend">
+            <span class="leg"><span class="leg-dot green"></span>정답</span>
+            <span class="leg"><span class="leg-dot red"></span>오답</span>
+            <span class="leg"><span class="leg-dot blue"></span>누적 정답</span>
+          </div>
+          <div class="mini-stats">
+            <div class="mstat"><span id="ms-correct">0</span><small>정답</small></div>
+            <div class="mstat"><span id="ms-wrong">0</span><small>오답</small></div>
+            <div class="mstat"><span id="ms-skip">0</span><small>건너뜀</small></div>
+            <div class="mstat"><span id="ms-best">0</span><small>최고연속</small></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 종료 화면 -->
+  <div id="end-screen" class="screen">
+    <div class="end-wrap">
+      <div class="end-title">
+        <div id="end-emoji" style="font-size:4rem;margin-bottom:.5rem">🎉</div>
+        <h1>완료!</h1>
+        <p id="end-msg"></p>
+      </div>
+      <div class="final-stats">
+        <div class="fstat"><span id="f-total">0</span><small>총 단어</small></div>
+        <div class="fstat success-fstat"><span id="f-correct">0</span><small>정답</small></div>
+        <div class="fstat"><span id="f-acc">0%</span><small>정답률</small></div>
+        <div class="fstat streak-fstat"><span id="f-streak">0</span><small>최고 연속</small></div>
+      </div>
+      <canvas id="final-canvas"></canvas>
+      <div class="end-btn-row">
+        <button id="restart-btn" class="btn-white">🔄 다시 (새 단어)</button>
+        <button id="replay-btn" class="btn-outline">↩ 같은 단어 다시</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="main.js"></script>
 </body>
 </html>
